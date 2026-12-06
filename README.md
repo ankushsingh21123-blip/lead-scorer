@@ -38,5 +38,6 @@ python manage.py test
 
 ## Deploy
 
-Vercel Python runtime: `api/index.py` exports `app`, runs migrations into
-`/tmp` at cold start, and `vercel.json` rewrites all paths to it.
+Vercel's Python/Django runtime serves `config/wsgi.py:application`
+directly; it migrates the SQLite demo database into `/tmp` at cold start,
+and `vercel.json` is intentionally empty (auto-detection).
