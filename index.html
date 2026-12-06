@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lead Scorer API</title>
+<style>
+  body{font-family:Helvetica,Arial,sans-serif;margin:0;color:#17202a;background:#f7f9fb}
+  header{background:#17202a;color:#fff;padding:18px 22px}
+  header h1{margin:0;font-size:20px}
+  header p{margin:4px 0 0;font-size:13px;color:#aab7c4}
+  main{max-width:920px;margin:0 auto;padding:20px}
+  section{background:#fff;border:1px solid #e1e7ec;border-radius:8px;padding:16px 18px;margin-bottom:16px}
+  h2{font-size:15px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.4px;color:#42525f}
+  label{display:block;font-size:12px;color:#42525f;margin:8px 0 2px}
+  input,select,textarea{width:100%;box-sizing:border-box;padding:7px;border:1px solid #c7d2da;border-radius:5px;font-size:13px}
+  button{margin-top:12px;background:#0b7285;color:#fff;border:0;padding:9px 16px;border-radius:5px;font-size:13px;cursor:pointer}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #edf1f4}
+  th{font-size:11px;text-transform:uppercase;color:#71808d}
+  .tier-hot{color:#c0392b;font-weight:bold}.tier-warm{color:#b9770e;font-weight:bold}.tier-cold{color:#5d6d7e}
+  pre{background:#f2f5f7;padding:10px;border-radius:5px;font-size:12px;overflow:auto}
+  #msg{font-size:12px;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Lead Scorer API</h1>
+  <p>Django REST-style API that scores inbound sales leads with transparent rules. Every point is explained.</p>
+</header>
+<main>
+  <section>
+    <h2>Stats</h2>
+    <div id="stats">loading...</div>
+  </section>
+  <section>
+    <h2>Score a lead</h2>
+    <label>Name</label><input id="f-name" value="Asha Rao">
+    <label>Email</label><input id="f-email" value="asha@example.com">
+    <label>Company size</label><input id="f-size" type="number" value="120">
+    <label>Monthly budget (INR)</label><input id="f-budget" type="number" value="150000">
+    <label>Industry</label>
+    <select id="f-industry">
+      <option>finance</option><option>healthcare</option><option selected>ecommerce</option>
+      <option>education</option><option>other</option>
+    </select>
+    <label>Message</label><textarea id="f-message" rows="2">Need a demo this week, send pricing</textarea>
+    <button id="go">Score and save</button>
+    <div id="msg"></div>
+    <pre id="out" style="display:none"></pre>
+  </section>
+  <section>
+    <h2>Recent leads</h2>
+    <table>
+      <thead><tr><th>Name</th><th>Budget</th><th>Size</th><th>Score</th><th>Tier</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+  <section>
+    <h2>API</h2>
+    <pre>POST /api/leads        {name, email, company_size, monthly_budget, industry, message}
+GET  /api/leads?tier=hot&amp;limit=50
+GET  /api/leads/&lt;id&gt;   (includes the scoring reasons)
+GET  /api/stats
+GET  /api/health</pre>
+  </section>
+</main>
+<script>
+async function refresh(){
+  const s = await (await fetch('/api/stats')).json();
+  document.getElementById('stats').textContent =
+    s.total + ' leads | hot ' + s.by_tier.hot + ' | warm ' + s.by_tier.warm +
+    ' | cold ' + s.by_tier.cold + ' | average score ' + s.average_score;
+  const d = await (await fetch('/api/leads?limit=20')).json();
+  document.getElementById('rows').innerHTML = d.leads.map(l =>
+    '<tr><td>'+l.name+'</td><td>'+l.monthly_budget+'</td><td>'+l.company_size+
+    '</td><td>'+l.score+'</td><td class="tier-'+l.tier+'">'+l.tier+'</td></tr>').join('');
+}
+document.getElementById('go').onclick = async () => {
+  const body = {
+    name: document.getElementById('f-name').value,
+    email: document.getElementById('f-email').value,
+    company_size: Number(document.getElementById('f-size').value),
+    monthly_budget: Number(document.getElementById('f-budget').value),
+    industry: document.getElementById('f-industry').value,
+    message: document.getElementById('f-message').value,
+  };
+  const resp = await fetch('/api/leads', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+  const data = await resp.json();
+  const out = document.getElementById('out');
+  out.style.display = 'block';
+  out.textContent = JSON.stringify(data, null, 2);
+  document.getElementById('msg').textContent = resp.status === 201 ? 'Scored: ' + data.score + ' (' + data.tier + ')' : 'Error: ' + (data.detail || data.error);
+  refresh();
+};
+refresh();
+</script>
+</body>
+</html>
