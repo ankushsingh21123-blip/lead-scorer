@@ -37,18 +37,28 @@ def _create_lead(request):
     except json.JSONDecodeError:
         return bad_request("body must be valid JSON")
 
+    if not isinstance(payload, dict):
+        return bad_request("expected a JSON object")
     missing = [f for f in REQUIRED_FIELDS if f not in payload]
     if missing:
         return bad_request(f"missing fields: {', '.join(missing)}")
 
     try:
+        for key in ("company_size", "monthly_budget"):
+            value = payload[key]
+            if isinstance(value, bool) or (isinstance(value, float) and not value.is_integer()):
+                raise ValueError
         company_size = int(payload["company_size"])
         monthly_budget = int(payload["monthly_budget"])
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return bad_request("company_size and monthly_budget must be integers")
     if company_size <= 0 or monthly_budget < 0:
         return bad_request("company_size must be > 0 and monthly_budget >= 0")
 
+    if max(company_size, monthly_budget) >= 2**63:
+        return bad_request("company_size or monthly_budget exceeds storage limits")
+    if not all(isinstance(payload[k], str) and payload[k].strip() for k in ("name", "email", "industry")):
+        return bad_request("name, email and industry must be nonempty text")
     message = str(payload.get("message", ""))
     score, tier, reasons = score_lead(
         company_size=company_size,
@@ -81,6 +91,8 @@ def _list_leads(request):
         limit = min(int(request.GET.get("limit", "50")), 200)
     except ValueError:
         return bad_request("limit must be an integer")
+    if limit < 0:
+        return bad_request("limit cannot be negative")
     return JsonResponse({"count": leads.count(), "leads": [l.as_dict() for l in leads[:limit]]})
 
 

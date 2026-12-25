@@ -29,7 +29,7 @@ Built as a Python/Django project sample. The demo database is SQLite in
 
 ## Tests
 
-14 tests covering every scoring rule, tier boundary, validation error and
+16 tests covering every scoring rule, tier boundary, validation error and
 endpoint:
 
 ```
@@ -41,3 +41,7 @@ python manage.py test
 Vercel's Python/Django runtime serves `config/wsgi.py:application`
 directly; it migrates the SQLite demo database into `/tmp` at cold start,
 and `vercel.json` is intentionally empty (auto-detection).
+
+## Input and retry behaviour
+
+Company size and monthly budget must be whole numbers. Negative list limits return a validation error.

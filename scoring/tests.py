@@ -53,6 +53,15 @@ class ScorerTests(TestCase):
 
 
 class ApiTests(TestCase):
+
+    def test_numeric_fields_are_whole_numbers(self):
+        for value in [True, 1.9, 2**65]:
+            self.assertEqual(self._create(company_size=value).status_code, 400)
+        self.assertEqual(self._create(name=None).status_code, 400)
+
+    def test_negative_limit_returns_bad_request(self):
+        self.assertEqual(self.client.get("/api/leads?limit=-1").status_code, 400)
+
     def setUp(self):
         self.client = Client()
 
